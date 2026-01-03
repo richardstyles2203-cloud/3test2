@@ -1,0 +1,1614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>F1 2026 Advanced Analytics Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;500;600;700;800&family=Roboto+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #E10600;
+            --primary-dark: #B30500;
+            --primary-light: #FF4D4D;
+            --dark-bg: #0F0F1A;
+            --card-bg: #1A1A2E;
+            --card-bg-light: #252542;
+            --text-primary: #FFFFFF;
+            --text-secondary: #B0B0D0;
+            --success: #00C851;
+            --warning: #FFBB33;
+            --danger: #FF4444;
+            --info: #33B5E5;
+            --grid-lines: rgba(255, 255, 255, 0.05);
+            --gradient-primary: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            --gradient-dark: linear-gradient(135deg, var(--dark-bg) 0%, #1A1A2E 100%);
+            --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.3);
+            --shadow-md: 0 5px 15px rgba(0, 0, 0, 0.2);
+            --border-radius: 12px;
+            --transition: all 0.3s ease;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: var(--gradient-dark);
+            color: var(--text-primary);
+            font-family: 'Exo 2', sans-serif;
+            line-height: 1.6;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+        
+        /* Header */
+        .header {
+            background: rgba(15, 15, 26, 0.95);
+            backdrop-filter: blur(10px);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            border-bottom: 2px solid var(--primary);
+            box-shadow: 0 5px 20px rgba(225, 6, 0, 0.1);
+        }
+        
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        
+        .season-badge {
+            background: var(--gradient-primary);
+            color: white;
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        /* Navigation */
+        .nav-tabs {
+            display: flex;
+            gap: 0.5rem;
+            overflow-x: auto;
+            padding: 0.5rem 0;
+            scrollbar-width: none;
+        }
+        
+        .nav-tabs::-webkit-scrollbar {
+            display: none;
+        }
+        
+        .tab-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-secondary);
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: var(--transition);
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .tab-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+        }
+        
+        .tab-btn.active {
+            background: var(--gradient-primary);
+            color: white;
+            border-color: transparent;
+            box-shadow: 0 5px 15px rgba(225, 6, 0, 0.3);
+        }
+        
+        /* Main Container */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        
+        /* Dashboard Grid */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        /* Cards */
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            box-shadow: var(--shadow-md);
+            transition: var(--transition);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--gradient-primary);
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        
+        .card-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        .card-icon {
+            width: 36px;
+            height: 36px;
+            background: rgba(225, 6, 0, 0.1);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary);
+        }
+        
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+        
+        .stat-card {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            padding: 1rem;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: var(--transition);
+        }
+        
+        .stat-card:hover {
+            background: rgba(255, 255, 255, 0.05);
+            transform: translateY(-2px);
+        }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin-bottom: 0.25rem;
+        }
+        
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-family: 'Roboto Mono', monospace;
+        }
+        
+        /* Charts */
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+        
+        /* Insight Cards */
+        .insights-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+        
+        .insight-card {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            border-left: 4px solid var(--primary);
+        }
+        
+        .insight-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .insight-icon {
+            width: 40px;
+            height: 40px;
+            background: rgba(225, 6, 0, 0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary);
+        }
+        
+        .insight-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        
+        .insight-content {
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+        
+        .insight-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+        
+        .tag {
+            background: rgba(225, 6, 0, 0.1);
+            color: var(--primary);
+            padding: 0.3rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        
+        /* Comparison Table */
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1.5rem;
+        }
+        
+        .comparison-table th {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-secondary);
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            font-family: 'Roboto Mono', monospace;
+            border-bottom: 2px solid var(--grid-lines);
+        }
+        
+        .comparison-table td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--grid-lines);
+            color: var(--text-primary);
+        }
+        
+        .comparison-table tr:hover {
+            background: rgba(255, 255, 255, 0.03);
+        }
+        
+        /* Driver Performance Score */
+        .performance-score {
+            font-size: 2.5rem;
+            font-weight: 800;
+            text-align: center;
+            margin: 1rem 0;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        
+        /* Progress Bars */
+        .progress-bar {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 0.5rem 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: var(--gradient-primary);
+            border-radius: 4px;
+            transition: width 1s ease;
+        }
+        
+        /* Grid Column Classes */
+        .col-12 { grid-column: span 12; }
+        .col-8 { grid-column: span 8; }
+        .col-6 { grid-column: span 6; }
+        .col-4 { grid-column: span 4; }
+        .col-3 { grid-column: span 3; }
+        
+        /* Footer */
+        .footer {
+            background: var(--card-bg);
+            padding: 3rem 2rem 2rem;
+            margin-top: 4rem;
+            border-top: 2px solid var(--primary);
+        }
+        
+        .footer-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            text-align: center;
+        }
+        
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 2rem;
+            margin: 2rem 0;
+        }
+        
+        .footer-link {
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: var(--transition);
+        }
+        
+        .footer-link:hover {
+            color: var(--primary);
+        }
+        
+        .copyright {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-top: 2rem;
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .dashboard-grid {
+                grid-template-columns: repeat(6, 1fr);
+            }
+            
+            .col-8 { grid-column: span 6; }
+            .col-6 { grid-column: span 6; }
+            .col-4 { grid-column: span 3; }
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+            
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+            
+            .col-8, .col-6, .col-4, .col-3 {
+                grid-column: span 1;
+            }
+            
+            .header-content {
+                flex-direction: column;
+                text-align: center;
+                padding: 1rem;
+            }
+            
+            .nav-tabs {
+                width: 100%;
+                justify-content: flex-start;
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .insights-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .comparison-table {
+                display: block;
+                overflow-x: auto;
+            }
+            
+            .chart-container {
+                height: 250px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .tab-btn {
+                padding: 0.6rem 1rem;
+                font-size: 0.8rem;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .card {
+                padding: 1rem;
+            }
+            
+            .card-title {
+                font-size: 1.1rem;
+            }
+        }
+        
+        /* Loading Animation */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+        }
+        
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-left-color: var(--primary);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Data Status */
+        .data-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-top: 1rem;
+        }
+        
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--success);
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        /* Filter Controls */
+        .filter-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            padding: 1.5rem;
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            align-items: center;
+        }
+        
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .filter-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            white-space: nowrap;
+        }
+        
+        .filter-select {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-family: 'Exo 2', sans-serif;
+            min-width: 150px;
+        }
+        
+        /* Tooltips */
+        .tooltip {
+            position: relative;
+            cursor: help;
+        }
+        
+        .tooltip-text {
+            visibility: hidden;
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            text-align: center;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            position: absolute;
+            z-index: 1;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            font-size: 0.9rem;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .tooltip:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+        
+        /* Performance Meter */
+        .performance-meter {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+        
+        .meter-label {
+            min-width: 120px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+        
+        .meter-value {
+            font-weight: 600;
+            min-width: 40px;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--primary-light);
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <i class="fas fa-chart-network"></i>
+                <span>F1 Analytics Pro</span>
+                <div class="season-badge">
+                    <i class="fas fa-calendar-alt"></i>
+                    <span>2025/2026</span>
+                </div>
+            </div>
+            
+            <!-- Navigation Tabs -->
+            <nav class="nav-tabs">
+                <button class="tab-btn active" data-tab="overview">
+                    <i class="fas fa-tachometer-alt"></i>
+                    Dashboard
+                </button>
+                <button class="tab-btn" data-tab="performance">
+                    <i class="fas fa-running"></i>
+                    Performance
+                </button>
+                <button class="tab-btn" data-tab="strategy">
+                    <i class="fas fa-chess"></i>
+                    Strategy
+                </button>
+                <button class="tab-btn" data-tab="trends">
+                    <i class="fas fa-chart-line"></i>
+                    Trends
+                </button>
+                <button class="tab-btn" data-tab="comparison">
+                    <i class="fas fa-balance-scale"></i>
+                    Comparison
+                </button>
+                <button class="tab-btn" data-tab="insights">
+                    <i class="fas fa-lightbulb"></i>
+                    Insights
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="container">
+        <!-- Dashboard Overview -->
+        <section id="overview" class="tab-content active">
+            <div class="filter-controls">
+                <div class="filter-group">
+                    <span class="filter-label">Season:</span>
+                    <select class="filter-select" id="seasonSelect">
+                        <option value="2025">2025 Season</option>
+                        <option value="2026">2026 Projection</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <span class="filter-label">Team:</span>
+                    <select class="filter-select" id="teamSelect">
+                        <option value="all">All Teams</option>
+                        <option value="mclaren">McLaren</option>
+                        <option value="mercedes">Mercedes</option>
+                        <option value="redbull">Red Bull Racing</option>
+                        <option value="ferrari">Ferrari</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <span class="filter-label">Metric:</span>
+                    <select class="filter-select" id="metricSelect">
+                        <option value="race_pace">Race Pace</option>
+                        <option value="qualifying">Qualifying Performance</option>
+                        <option value="tire_management">Tire Management</option>
+                        <option value="strategy">Strategy Effectiveness</option>
+                    </select>
+                </div>
+                <div class="data-status">
+                    <div class="status-indicator"></div>
+                    <span>Live Data • Updated 5m ago</span>
+                </div>
+            </div>
+
+            <!-- Key Metrics Row -->
+            <div class="dashboard-grid">
+                <div class="card col-3">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <div class="card-icon">
+                                <i class="fas fa-stopwatch"></i>
+                            </div>
+                            Avg. Race Pace
+                        </h3>
+                    </div>
+                    <div class="performance-score">1:24.356</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 92%"></div>
+                    </div>
+                    <div class="stat-label">vs. Season Average: -0.423s</div>
+                </div>
+
+                <div class="card col-3">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <div class="card-icon">
+                                <i class="fas fa-tachometer-alt"></i>
+                            </div>
+                            Tire Wear Index
+                        </h3>
+                    </div>
+                    <div class="performance-score">8.2/10</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 82%"></div>
+                    </div>
+                    <div class="stat-label">Lower is better • Industry Avg: 6.5</div>
+                </div>
+
+                <div class="card col-3">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <div class="card-icon">
+                                <i class="fas fa-exchange-alt"></i>
+                            </div>
+                            Overtake Success
+                        </h3>
+                    </div>
+                    <div class="performance-score">74%</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 74%"></div>
+                    </div>
+                    <div class="stat-label">73 attempts • 54 successful</div>
+                </div>
+
+                <div class="card col-3">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <div class="card-icon">
+                                <i class="fas fa-flag-checkered"></i>
+                            </div>
+                            Points Efficiency
+                        </h3>
+                    </div>
+                    <div class="performance-score">9.3</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 93%"></div>
+                    </div>
+                    <div class="stat-label">Pts per race • Max: 26</div>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="dashboard-grid">
+                <div class="card col-8">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <div class="card-icon">
+                                <i class="fas fa-chart-line"></i>
+                            </div>
+                            Performance Progression 2025
+                        </h3>
+                        <div class="tooltip">
+                            <i class="fas fa-info-circle" style="color: var(--text-secondary);"></i>
+                            <span class="tooltip-text">Shows performance evolution throughout the 2025 season with key upgrade points marked</span>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="performanceProgressionChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card col-4">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <div class="card-icon">
+                                <i class="fas fa-chart-pie"></i>
+                            </div>
+                            Performance Distribution
+                        </h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="performanceDistributionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detailed Metrics -->
+            <div class="dashboard-grid">
+                <div class="card col-6">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <div class="card-icon">
+                                <i class="fas fa-tire"></i>
+                            </div>
+                            Tire Management Analysis
+                        </h3>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-value">2.3s</div>
+                            <div class="stat-label">Avg. Lap Dropoff</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">18 laps</div>
+                            <div class="stat-label">Optimal Stint Length</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">87%</div>
+                            <div class="stat-label">Tire Life Utilized</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">1.2°C</div>
+                            <div class="stat-label">Avg. Temp Variance</div>
+                        </div>
+                    </div>
+                    <div class="performance-meter">
+                        <span class="meter-label">Soft Compound</span>
+                        <div class="progress-bar" style="flex: 1;">
+                            <div class="progress-fill" style="width: 65%; background: #FF4500;"></div>
+                        </div>
+                        <span class="meter-value">65%</span>
+                    </div>
+                    <div class="performance-meter">
+                        <span class="meter-label">Medium Compound</span>
+                        <div class="progress-bar" style="flex: 1;">
+                            <div class="progress-fill" style="width: 82%; background: #FFD700;"></div>
+                        </div>
+                        <span class="meter-value">82%</span>
+                    </div>
+                    <div class="performance-meter">
+                        <span class="meter-label">Hard Compound</span>
+                        <div class="progress-bar" style="flex: 1;">
+                            <div class="progress-fill" style="width: 91%; background: #C0C0C0;"></div>
+                        </div>
+                        <span class="meter-value">91%</span>
+                    </div>
+                </div>
+
+                <div class="card col-6">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <div class="card-icon">
+                                <i class="fas fa-tools"></i>
+                            </div>
+                            Pit Stop & Strategy Metrics
+                        </h3>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-value">2.18s</div>
+                            <div class="stat-label">Avg. Pit Stop Time</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">94%</div>
+                            <div class="stat-label">Stop Accuracy</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">8.7/10</div>
+                            <div class="stat-label">Strategy Rating</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">+3.2</div>
+                            <div class="stat-label">Avg. Position Gain</div>
+                        </div>
+                    </div>
+                    <div class="chart-container" style="height: 180px; margin-top: 1rem;">
+                        <canvas id="strategyEffectivenessChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Performance Analysis -->
+        <section id="performance" class="tab-content">
+            <div class="card col-12">
+                <div class="card-header">
+                    <h3 class="card-title">
+                        <div class="card-icon">
+                            <i class="fas fa-running"></i>
+                        </div>
+                        Driver Performance Index
+                    </h3>
+                </div>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value">9.2</div>
+                        <div class="stat-label">Qualifying Pace</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">9.4</div>
+                        <div class="stat-label">Race Pace</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">8.7</div>
+                        <div class="stat-label">Tire Management</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">9.0</div>
+                        <div class="stat-label">Overtaking</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">8.9</div>
+                        <div class="stat-label">Defending</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">9.5</div>
+                        <div class="stat-label">Wet Weather</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">9.1</div>
+                        <div class="stat-label">Consistency</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">8.8</div>
+                        <div class="stat-label">Race Craft</div>
+                    </div>
+                </div>
+                
+                <div class="chart-container" style="height: 350px;">
+                    <canvas id="performanceRadarChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Strategy Analysis -->
+        <section id="strategy" class="tab-content">
+            <div class="dashboard-grid">
+                <div class="card col-8">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <div class="card-icon">
+                                <i class="fas fa-chess"></i>
+                            </div>
+                            Race Strategy Effectiveness
+                        </h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="strategyTimelineChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="card col-4">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <div class="card-icon">
+                                <i class="fas fa-percentage"></i>
+                            </div>
+                            Strategy Success Rate
+                        </h3>
+                    </div>
+                    <div class="performance-score">78%</div>
+                    <div class="stat-label">Optimal strategy execution</div>
+                    
+                    <table class="comparison-table">
+                        <tr>
+                            <td>1-Stop Strategies</td>
+                            <td>85%</td>
+                        </tr>
+                        <tr>
+                            <td>2-Stop Strategies</td>
+                            <td>72%</td>
+                        </tr>
+                        <tr>
+                            <td>3-Stop Strategies</td>
+                            <td>65%</td>
+                        </tr>
+                        <tr>
+                            <td>Under Safety Car</td>
+                            <td>91%</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- AI Insights -->
+        <section id="insights" class="tab-content">
+            <h2 class="card-title" style="margin-bottom: 2rem;">
+                <i class="fas fa-lightbulb" style="color: var(--primary); margin-right: 1rem;"></i>
+                AI-Generated Performance Insights
+            </h2>
+            
+            <div class="insights-grid">
+                <div class="insight-card">
+                    <div class="insight-header">
+                        <div class="insight-icon">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                        <h4 class="insight-title">Race Pace Development</h4>
+                    </div>
+                    <div class="insight-content">
+                        The data shows a 0.15s improvement in race pace after the Monaco upgrade package. This improvement is most pronounced on high-downforce circuits.
+                    </div>
+                    <div class="insight-tags">
+                        <span class="tag">Race Pace</span>
+                        <span class="tag">Development</span>
+                        <span class="tag">Upgrades</span>
+                    </div>
+                </div>
+                
+                <div class="insight-card">
+                    <div class="insight-header">
+                        <div class="insight-icon">
+                            <i class="fas fa-tire"></i>
+                        </div>
+                        <h4 class="insight-title">Tire Management Strength</h4>
+                    </div>
+                    <div class="insight-content">
+                        Exceptional tire conservation on medium compounds, averaging only 0.08s per lap degradation vs. field average of 0.12s. This creates strategic advantages in 2-stop races.
+                    </div>
+                    <div class="insight-tags">
+                        <span class="tag">Tire Management</span>
+                        <span class="tag">Strategy</span>
+                        <span class="tag">Conservation</span>
+                    </div>
+                </div>
+                
+                <div class="insight-card">
+                    <div class="insight-header">
+                        <div class="insight-icon">
+                            <i class="fas fa-cloud-rain"></i>
+                        </div>
+                        <h4 class="insight-title">Wet Weather Performance</h4>
+                    </div>
+                    <div class="insight-content">
+                        Consistently outperforms the field in wet conditions by 0.3-0.5s per lap. This suggests superior car balance and driver confidence in low-grip scenarios.
+                    </div>
+                    <div class="insight-tags">
+                        <span class="tag">Wet Weather</span>
+                        <span class="tag">Performance</span>
+                        <span class="tag">Consistency</span>
+                    </div>
+                </div>
+                
+                <div class="insight-card">
+                    <div class="insight-header">
+                        <div class="insight-icon">
+                            <i class="fas fa-flag-checkered"></i>
+                        </div>
+                        <h4 class="insight-title">Qualifying Consistency</h4>
+                    </div>
+                    <div class="insight-content">
+                        94% of qualifying sessions within 0.1s of optimal lap time. This level of consistency maximizes starting position and strategic flexibility.
+                    </div>
+                    <div class="insight-tags">
+                        <span class="tag">Qualifying</span>
+                        <span class="tag">Consistency</span>
+                        <span class="tag">Accuracy</span>
+                    </div>
+                </div>
+                
+                <div class="insight-card">
+                    <div class="insight-header">
+                        <div class="insight-icon">
+                            <i class="fas fa-exchange-alt"></i>
+                        </div>
+                        <h4 class="insight-title">Overtaking Efficiency</h4>
+                    </div>
+                    <div class="insight-content">
+                        High success rate (74%) when attempting overtakes, with 68% of overtakes completed on the first attempt. Most successful in braking zones 3-4.
+                    </div>
+                    <div class="insight-tags">
+                        <span class="tag">Overtaking</span>
+                        <span class="tag">Race Craft</span>
+                        <span class="tag">Braking</span>
+                    </div>
+                </div>
+                
+                <div class="insight-card">
+                    <div class="insight-header">
+                        <div class="insight-icon">
+                            <i class="fas fa-tools"></i>
+                        </div>
+                        <h4 class="insight-title">Development Correlation</h4>
+                    </div>
+                    <div class="insight-content">
+                        Performance improvements directly correlate with major upgrade packages, suggesting effective R&D pipeline and implementation strategy.
+                    </div>
+                    <div class="insight-tags">
+                        <span class="tag">Development</span>
+                        <span class="tag">R&D</span>
+                        <span class="tag">Upgrades</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="logo" style="justify-content: center; margin-bottom: 2rem;">
+                <i class="fas fa-chart-network"></i>
+                <span>F1 Analytics Pro</span>
+            </div>
+            
+            <div class="footer-links">
+                <a href="#" class="footer-link">Data Sources</a>
+                <a href="#" class="footer-link">Methodology</a>
+                <a href="#" class="footer-link">API Access</a>
+                <a href="#" class="footer-link">Documentation</a>
+                <a href="#" class="footer-link">Contact</a>
+            </div>
+            
+            <p class="copyright">
+                © 2025-2026 F1 Analytics Pro. This is a fan-made project for demonstration purposes.<br>
+                Data is simulated and may not reflect official F1 statistics.
+            </p>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script>
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            // Tab Navigation
+            const tabButtons = document.querySelectorAll('.tab-btn');
+            const tabContents = document.querySelectorAll('.tab-content');
+            
+            tabButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const tabId = button.getAttribute('data-tab');
+                    
+                    // Update active tab button
+                    tabButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+                    
+                    // Show active tab content
+                    tabContents.forEach(content => {
+                        content.classList.remove('active');
+                    });
+                    
+                    document.getElementById(tabId).classList.add('active');
+                    
+                    // Update charts if needed
+                    if (tabId === 'performance') {
+                        updatePerformanceRadar();
+                    }
+                });
+            });
+            
+            // Initialize all charts
+            initializeCharts();
+            
+            // Simulate real-time updates
+            setInterval(updateLiveData, 5000);
+            
+            // Filter controls
+            const filterSelects = document.querySelectorAll('.filter-select');
+            filterSelects.forEach(select => {
+                select.addEventListener('change', updateDashboard);
+            });
+        });
+        
+        // Initialize all charts
+        function initializeCharts() {
+            createPerformanceProgressionChart();
+            createPerformanceDistributionChart();
+            createStrategyEffectivenessChart();
+            createPerformanceRadarChart();
+            createStrategyTimelineChart();
+        }
+        
+        // Performance Progression Chart
+        function createPerformanceProgressionChart() {
+            const ctx = document.getElementById('performanceProgressionChart').getContext('2d');
+            
+            // Generate sample data for 24 races
+            const races = ['AUS', 'CHN', 'JPN', 'BHR', 'SAU', 'MIA', 'EMI', 'MON', 'ESP', 'CAN', 'AUT', 'GBR', 'BEL', 'HUN', 'NED', 'ITA', 'AZE', 'SIN', 'USA', 'MXC', 'SAP', 'LVG', 'QAT', 'ABU'];
+            const performance = [];
+            let base = 95;
+            
+            for (let i = 0; i < 24; i++) {
+                // Add improvements at certain races
+                if (i === 6) base += 3; // Emilia Romagna upgrade
+                if (i === 12) base += 2; // Belgium upgrade
+                if (i === 18) base += 4; // USA upgrade
+                
+                const variation = Math.random() * 2 - 1; // Random variation
+                performance.push(base + variation);
+            }
+            
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: races,
+                    datasets: [{
+                        label: 'Performance Index',
+                        data: performance,
+                        borderColor: '#E10600',
+                        backgroundColor: 'rgba(225, 6, 0, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: '#E10600',
+                        pointBorderColor: '#FFFFFF',
+                        pointBorderWidth: 2,
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.05)'
+                            },
+                            ticks: {
+                                color: '#B0B0D0',
+                                maxRotation: 45
+                            }
+                        },
+                        y: {
+                            min: 85,
+                            max: 105,
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.05)'
+                            },
+                            ticks: {
+                                color: '#B0B0D0',
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            },
+                            title: {
+                                display: true,
+                                text: 'Performance Index (%)',
+                                color: '#B0B0D0'
+                            }
+                        }
+                    },
+                    interaction: {
+                        intersect: false,
+                        mode: 'nearest'
+                    }
+                }
+            });
+        }
+        
+        // Performance Distribution Chart
+        function createPerformanceDistributionChart() {
+            const ctx = document.getElementById('performanceDistributionChart').getContext('2d');
+            
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Race Pace', 'Qualifying', 'Tire Management', 'Strategy', 'Overtaking', 'Consistency'],
+                    datasets: [{
+                        data: [28, 22, 18, 15, 10, 7],
+                        backgroundColor: [
+                            '#E10600',
+                            '#FF4D4D',
+                            '#FF7F7F',
+                            '#FF9999',
+                            '#FFB3B3',
+                            '#FFCCCC'
+                        ],
+                        borderColor: 'rgba(255, 255, 255, 0.1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: {
+                                color: '#B0B0D0',
+                                padding: 20,
+                                usePointStyle: true,
+                                pointStyle: 'circle'
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.label}: ${context.raw}%`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Strategy Effectiveness Chart
+        function createStrategyEffectivenessChart() {
+            const ctx = document.getElementById('strategyEffectivenessChart').getContext('2d');
+            
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Soft', 'Medium', 'Hard', 'Inter', 'Wet'],
+                    datasets: [{
+                        label: 'Strategy Success Rate',
+                        data: [85, 92, 88, 78, 82],
+                        backgroundColor: [
+                            '#FF4500',
+                            '#FFD700',
+                            '#C0C0C0',
+                            '#4682B4',
+                            '#87CEEB'
+                        ],
+                        borderColor: 'rgba(255, 255, 255, 0.1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                color: '#B0B0D0'
+                            }
+                        },
+                        y: {
+                            min: 70,
+                            max: 100,
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.05)'
+                            },
+                            ticks: {
+                                color: '#B0B0D0',
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Performance Radar Chart
+        function createPerformanceRadarChart() {
+            const ctx = document.getElementById('performanceRadarChart').getContext('2d');
+            
+            new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['Qualifying', 'Race Pace', 'Tire Management', 'Overtaking', 'Defending', 'Wet Weather', 'Consistency', 'Race Craft'],
+                    datasets: [
+                        {
+                            label: 'Driver Performance',
+                            data: [9.2, 9.4, 8.7, 9.0, 8.9, 9.5, 9.1, 8.8],
+                            backgroundColor: 'rgba(225, 6, 0, 0.1)',
+                            borderColor: '#E10600',
+                            pointBackgroundColor: '#E10600',
+                            pointBorderColor: '#FFFFFF',
+                            pointHoverBackgroundColor: '#FFFFFF',
+                            pointHoverBorderColor: '#E10600',
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'Team Average',
+                            data: [8.5, 8.7, 8.2, 8.3, 8.4, 8.6, 8.5, 8.3],
+                            backgroundColor: 'rgba(179, 5, 0, 0.1)',
+                            borderColor: '#B30500',
+                            pointBackgroundColor: '#B30500',
+                            pointBorderColor: '#FFFFFF',
+                            pointHoverBackgroundColor: '#FFFFFF',
+                            pointHoverBorderColor: '#B30500',
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            min: 7,
+                            max: 10,
+                            angleLines: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.05)'
+                            },
+                            pointLabels: {
+                                color: '#B0B0D0',
+                                font: {
+                                    size: 12
+                                }
+                            },
+                            ticks: {
+                                display: false
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#B0B0D0'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Strategy Timeline Chart
+        function createStrategyTimelineChart() {
+            const ctx = document.getElementById('strategyTimelineChart').getContext('2d');
+            
+            // Sample strategy data
+            const strategies = [
+                { race: 'AUS', stops: 2, success: 85 },
+                { race: 'CHN', stops: 1, success: 90 },
+                { race: 'JPN', stops: 2, success: 78 },
+                { race: 'BHR', stops: 1, success: 88 },
+                { race: 'SAU', stops: 2, success: 82 },
+                { race: 'MIA', stops: 3, success: 65 },
+                { race: 'EMI', stops: 2, success: 85 },
+                { race: 'MON', stops: 1, success: 92 },
+                { race: 'ESP', stops: 2, success: 80 },
+                { race: 'CAN', stops: 1, success: 87 }
+            ];
+            
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: strategies.map(s => s.race),
+                    datasets: [
+                        {
+                            label: 'Strategy Success (%)',
+                            data: strategies.map(s => s.success),
+                            backgroundColor: strategies.map(s => 
+                                s.stops === 1 ? '#00C851' : 
+                                s.stops === 2 ? '#FFBB33' : '#FF4444'
+                            ),
+                            borderColor: 'rgba(255, 255, 255, 0.1)',
+                            borderWidth: 1,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Number of Stops',
+                            data: strategies.map(s => s.stops),
+                            type: 'line',
+                            borderColor: '#E10600',
+                            backgroundColor: 'rgba(225, 6, 0, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 4,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.05)'
+                            },
+                            ticks: {
+                                color: '#B0B0D0'
+                            }
+                        },
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            min: 60,
+                            max: 100,
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.05)'
+                            },
+                            ticks: {
+                                color: '#B0B0D0',
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            },
+                            title: {
+                                display: true,
+                                text: 'Success Rate',
+                                color: '#B0B0D0'
+                            }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            min: 0,
+                            max: 4,
+                            grid: {
+                                drawOnChartArea: false
+                            },
+                            ticks: {
+                                color: '#E10600'
+                            },
+                            title: {
+                                display: true,
+                                text: 'Number of Stops',
+                                color: '#E10600'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#B0B0D0'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Update performance radar (for tab switching)
+        function updatePerformanceRadar() {
+            // Could update with new data if needed
+            console.log('Performance radar updated');
+        }
+        
+        // Simulate live data updates
+        function updateLiveData() {
+            const statusEl = document.querySelector('.status-indicator');
+            const timeEl = document.querySelector('.data-status span');
+            
+            // Blink animation
+            statusEl.style.animation = 'none';
+            setTimeout(() => {
+                statusEl.style.animation = 'pulse 2s infinite';
+            }, 10);
+            
+            // Update time
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            timeEl.textContent = `Live Data • Updated ${timeStr}`;
+            
+            // Randomly update some stats
+            const statValues = document.querySelectorAll('.stat-value');
+            statValues.forEach(stat => {
+                if (Math.random() > 0.7) { // 30% chance to update
+                    const current = parseFloat(stat.textContent);
+                    const change = (Math.random() - 0.5) * 0.2;
+                    const newValue = Math.max(0, Math.min(100, current + change));
+                    stat.textContent = newValue.toFixed(1);
+                }
+            });
+        }
+        
+        // Update dashboard based on filters
+        function updateDashboard() {
+            const season = document.getElementById('seasonSelect').value;
+            const team = document.getElementById('teamSelect').value;
+            const metric = document.getElementById('metricSelect').value;
+            
+            console.log(`Dashboard updated: Season=${season}, Team=${team}, Metric=${metric}`);
+            
+            // Simulate loading
+            const cards = document.querySelectorAll('.card');
+            cards.forEach(card => {
+                card.style.opacity = '0.8';
+                setTimeout(() => {
+                    card.style.opacity = '1';
+                }, 300);
+            });
+        }
+    </script>
+</body>
+</html>
